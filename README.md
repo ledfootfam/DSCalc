@@ -1,4 +1,4 @@
-**Current version:** v0.42.0-beta
+**Current version:** DSCalc v0.42.1-beta
 
 [Open DSCalc](https://ledfootfam.github.io/DSCalc/)
 
