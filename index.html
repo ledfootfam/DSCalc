@@ -1342,6 +1342,18 @@
         answer.append(document.createTextNode(singular ? " inch" : " inches"));
       }
 
+      function resolveScaleReadout(units, denominator, readout) {
+        // Readout can re-express the final ruler mark, but must never round it again.
+        if (readout !== "normal") {
+          const requestedDenominator = BigInt(readout);
+          const scaledUnits = units * requestedDenominator;
+          if (scaledUnits % denominator === 0n) {
+            return { units: scaledUnits / denominator, denominator: requestedDenominator };
+          }
+        }
+        return { units, denominator };
+      }
+
       function formatInchUnits(units, denominator = 64n) {
         const wholeInches = units / denominator;
         let numerator = units % denominator;
@@ -1420,15 +1432,8 @@
             ? (scaledNumerator + exactDrawingInches.denominator - 1n) / exactDrawingInches.denominator
             : roundRationalToDenominator(exactDrawingInches, denominator).units;
 
-          // Apply the readout to the final ruler mark, even in Exact mode.
-          const requestedDenominator = readoutInput.value === "normal" ? denominator : BigInt(readoutInput.value);
-          const readoutUnits = units * requestedDenominator;
-          const useFixedReadout = readoutInput.value !== "normal" && readoutUnits % denominator === 0n;
-          showDraftingLength(
-            useFixedReadout ? readoutUnits / denominator : units,
-            useFixedReadout ? requestedDenominator : denominator,
-            useFixedReadout
-          );
+          const displayed = resolveScaleReadout(units, denominator, readoutInput.value);
+          showDraftingLength(displayed.units, displayed.denominator, true);
 
           const { units: squareTenths } = roundRationalToDenominator(exactDrawingInches, 40);
           $("square-answer").textContent = `${formatDraftingDecimal(squareTenths, 1)} quarter-inch squares`;
@@ -1472,16 +1477,8 @@
             ? (scaledNumerator + exactRealInches.denominator - 1n) / exactRealInches.denominator
             : roundRationalToDenominator(exactRealInches, denominator).units;
 
-          const readout = reverseReadoutInput.value;
-          const requestedDenominator = readout === "normal" ? denominator : BigInt(readout);
-          const readoutUnits = units * requestedDenominator;
-          const useFixedReadout = readout !== "normal" && readoutUnits % denominator === 0n;
-          showSignedMeasurement(
-            "reverse-answer",
-            useFixedReadout ? readoutUnits / denominator : units,
-            useFixedReadout ? requestedDenominator : denominator,
-            useFixedReadout
-          );
+          const displayed = resolveScaleReadout(units, denominator, reverseReadoutInput.value);
+          showSignedMeasurement("reverse-answer", displayed.units, displayed.denominator, true);
 
           const drawingUnit = drawingInches.numerator <= drawingInches.denominator ? "inch" : "inches";
           $("reverse-drawing").textContent = `${drawingText} ${drawingUnit}`;
@@ -1535,20 +1532,9 @@
           const exactMidpoint = divideRational(fullMeasurement, 2);
           const roundingValue = midpointRoundingInput.value;
           const standardMidpoint = roundRationalToDenominator(exactMidpoint, 16);
-          let displayedUnits = standardMidpoint.units;
-          let displayedDenominator = standardMidpoint.denominator;
-          let keepDenominator = false;
+          const displayed = resolveMeasurementRounding(exactMidpoint, roundingValue);
 
-          if (roundingValue !== "normal") {
-            const [roundingMode, denominatorText] = roundingValue.split(":");
-            const selectedDenominator = Number(denominatorText);
-            const rounded = roundRationalToDenominator(exactMidpoint, selectedDenominator);
-            displayedUnits = rounded.units;
-            displayedDenominator = rounded.denominator;
-            keepDenominator = roundingMode === "nearest";
-          }
-
-          showMidpointMeasurement(displayedUnits, displayedDenominator, keepDenominator);
+          showMidpointMeasurement(displayed.units, displayed.denominator, displayed.keepDenominator);
 
           const decimalPlaces = [feetText, inchesText].some((text) => text.includes("/"))
             ? 0
@@ -1617,13 +1603,9 @@
       }
 
       function resolveMeasurementRounding(value, roundingValue) {
-        let denominator = 16;
-        let keepDenominator = false;
-        if (roundingValue !== "normal") {
-          const [roundingMode, denominatorText] = roundingValue.split(":");
-          denominator = Number(denominatorText);
-          keepDenominator = roundingMode === "nearest";
-        }
+        // Normal simplifies the fraction; an explicit precision keeps its ruler denominator.
+        const keepDenominator = roundingValue !== "normal";
+        const denominator = keepDenominator ? Number(roundingValue.split(":")[1]) : 16;
         const rounded = roundRationalToDenominator(value, denominator);
         return { ...rounded, keepDenominator };
       }
