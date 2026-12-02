@@ -1,0 +1,2383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>DSCalc</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #5d6b78;
+      --paper: #f5f1e8;
+      --card: #fffef9;
+      --line: #d6cfc0;
+      --accent: #176b69;
+      --accent-dark: #0f4f4d;
+      --accent-soft: #dff1ee;
+      --warning: #8a4b08;
+      --shadow: 0 14px 40px rgba(45, 52, 54, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(23, 107, 105, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 107, 105, 0.045) 1px, transparent 1px),
+        var(--paper);
+      background-size: 24px 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    main {
+      width: min(780px, calc(100% - 28px));
+      margin: 32px auto;
+    }
+
+    /* layout ref: 8e2cn7o4d9n2a6r5b1f0 */
+    .calculator {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .calculator + .calculator { margin-top: 28px; }
+
+    header {
+      padding: 16px 30px;
+      color: white;
+      background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+    }
+
+    h1 {
+      margin: 0;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.75rem, 4vw, 2.45rem);
+      letter-spacing: -0.02em;
+    }
+
+    .content { padding: 14px 30px 30px; }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent-dark);
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: 0.62fr 1.38fr;
+      gap: 12px;
+    }
+
+    .reverse-fields { grid-template-columns: 1fr; }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-top: 10px;
+    }
+
+    .readout-field { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 750;
+      color: #34414d;
+    }
+
+    label small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    input, select, button {
+      width: 100%;
+      min-height: 50px;
+      margin-top: 7px;
+      border-radius: 11px;
+      font: inherit;
+    }
+
+    input, select {
+      border: 1px solid #bfc6c6;
+      padding: 10px 12px;
+      color: var(--ink);
+      background: white;
+      font-size: 1rem;
+    }
+
+    .fields input {
+      min-height: 42px;
+      padding: 7px 10px;
+    }
+
+    input:focus, select:focus {
+      outline: 3px solid rgba(23, 107, 105, 0.18);
+      border-color: var(--accent);
+    }
+
+    #rounding option, #reverse-rounding option, #midpoint-rounding option,
+    #measurement-rounding option, #converter-precision option {
+      min-height: 56px;
+      padding: 14px 12px;
+      line-height: 1.55;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      padding: 12px 16px;
+      font-weight: 800;
+    }
+
+    #calculate, #reverse-calculate, #midpoint-calculate, #measurement-calculate,
+    #converter-convert {
+      color: white;
+      background: var(--accent);
+    }
+
+    #calculate:hover, #calculate:focus-visible,
+    #reverse-calculate:hover, #reverse-calculate:focus-visible,
+    #midpoint-calculate:hover, #midpoint-calculate:focus-visible,
+    #measurement-calculate:hover, #measurement-calculate:focus-visible,
+    #converter-convert:hover, #converter-convert:focus-visible { background: var(--accent-dark); }
+
+    #clear, #reverse-clear, #midpoint-clear, #measurement-clear, #converter-clear {
+      border: 1px solid #c8cecc;
+      color: #41505b;
+      background: #f4f5f3;
+    }
+
+    #reset, #reverse-reset, #midpoint-reset, #measurement-reset, #converter-reset {
+      border: 1px solid #9f2525;
+      color: white;
+      background: #bd3030;
+    }
+
+    #reset:hover, #reset:focus-visible,
+    #reverse-reset:hover, #reverse-reset:focus-visible,
+    #midpoint-reset:hover, #midpoint-reset:focus-visible,
+    #measurement-reset:hover, #measurement-reset:focus-visible,
+    #converter-reset:hover, #converter-reset:focus-visible { background: #982020; }
+
+    .hidden { display: none !important; }
+
+    .measurement-operation {
+      margin: 14px 0;
+    }
+
+    .measurement-operation label,
+    .measurement-rounding-field { width: 100%; }
+
+    .measurement-subtitle {
+      margin: 16px 0 10px;
+      color: var(--accent-dark);
+      font-size: 0.78rem;
+      font-weight: 850;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .simple-display {
+      min-height: 116px;
+      border: 1px solid #b9d7d1;
+      border-radius: 16px;
+      padding: 16px 18px;
+      text-align: right;
+      background: linear-gradient(145deg, #f4fffc, var(--accent-soft));
+      overflow-wrap: anywhere;
+    }
+
+    .simple-expression {
+      min-height: 24px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .simple-value {
+      margin-top: 4px;
+      color: #0f4544;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.25rem, 9vw, 4rem);
+      font-weight: 700;
+      line-height: 1.05;
+    }
+
+    .simple-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .simple-actions button,
+    .simple-keypad button,
+    .history-item {
+      min-height: 48px;
+      margin-top: 0;
+    }
+
+    #simple-clear {
+      border: 1px solid #c8cecc;
+      color: #41505b;
+      background: #f4f5f3;
+    }
+
+    #simple-reset {
+      border: 1px solid #9f2525;
+      color: white;
+      background: #bd3030;
+    }
+
+    #simple-reset:hover, #simple-reset:focus-visible { background: #982020; }
+
+    .simple-keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .simple-key {
+      border: 1px solid #c8cecc;
+      color: #27363f;
+      background: white;
+      font-size: 1.1rem;
+    }
+
+    .simple-key:hover, .simple-key:focus-visible { background: #edf5f3; }
+
+    .simple-key.operator {
+      border-color: #a8ccc6;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+    }
+
+    .simple-key.equals {
+      color: white;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .simple-key.equals:hover, .simple-key.equals:focus-visible { background: var(--accent-dark); }
+
+    .simple-key.zero { grid-column: span 2; }
+
+    .simple-history {
+      margin-top: 20px;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+    }
+
+    .simple-history-title {
+      margin: 0 0 9px;
+      color: var(--accent-dark);
+      font-size: 0.8rem;
+      font-weight: 850;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .history-empty {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid #c9ded9;
+      padding: 9px 12px;
+      color: #314a49;
+      background: #f7fbfa;
+      text-align: left;
+    }
+
+    .history-item span {
+      overflow-wrap: anywhere;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 650;
+    }
+
+    .history-item strong {
+      color: var(--accent-dark);
+      font-size: 1rem;
+    }
+
+    .converter-units {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+      align-items: end;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .converter-unit-picker,
+    .scale-option-picker {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 50px;
+      margin-top: 7px;
+      padding: 10px 28px 10px 12px;
+      border: 1px solid #bfc6c6;
+      border-radius: 11px;
+      color: var(--ink);
+      background: white;
+      font-size: 1rem;
+    }
+
+    .converter-unit-picker:focus-within,
+    .scale-option-picker:focus-within {
+      outline: 3px solid rgba(23, 107, 105, 0.18);
+      border-color: var(--accent);
+    }
+
+    .converter-unit-picker::after,
+    .scale-option-picker::after {
+      position: absolute;
+      right: 12px;
+      width: 6px;
+      height: 6px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: translateY(-2px) rotate(45deg);
+      pointer-events: none;
+      content: "";
+    }
+
+    .converter-unit-name,
+    .scale-option-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .converter-unit-picker select,
+    .scale-option-picker select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    #converter-swap {
+      min-height: 50px;
+      margin-top: 7px;
+      border: 1px solid #a8ccc6;
+      padding: 8px;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      font-size: 1.25rem;
+    }
+
+    #converter-swap:hover, #converter-swap:focus-visible { background: #cce8e4; }
+
+    .converter-secondary {
+      min-height: 1.25em;
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(23, 107, 105, 0.25);
+      outline-offset: 2px;
+    }
+
+    .error {
+      display: none;
+      margin: 18px 0 0;
+      border-left: 4px solid #bd2c2c;
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: #7c1717;
+      background: #fff0f0;
+      font-weight: 650;
+    }
+
+    .result {
+      display: none;
+      margin-top: 26px;
+      border: 1px solid #b9d7d1;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #f4fffc, var(--accent-soft));
+      overflow: hidden;
+    }
+
+    .result-main {
+      padding: 22px 24px 18px;
+      text-align: center;
+    }
+
+    .result-label {
+      margin: 0;
+      color: var(--accent-dark);
+      font-size: 0.82rem;
+      font-weight: 850;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .answer {
+      margin: 7px 0 2px;
+      color: #0f4544;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.4rem, 8vw, 4.25rem);
+      font-weight: 700;
+      line-height: 1.05;
+    }
+
+    .answer-fraction {
+      display: inline-block;
+      margin-left: 0.12em;
+      font-size: 0.75em;
+      line-height: 1;
+      vertical-align: top;
+    }
+
+    .square-answer {
+      margin: 8px 0 0;
+      color: #314a49;
+      font-weight: 720;
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid #b9d7d1;
+      background: rgba(255, 255, 255, 0.52);
+    }
+
+    .detail {
+      padding: 8px 10px 9px;
+      text-align: center;
+      border-right: 1px solid #c9ded9;
+    }
+
+    .detail:last-child { border-right: 0; }
+
+    .detail span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .detail strong {
+      display: block;
+      margin-top: 2px;
+      color: #253a39;
+      font-size: 0.96rem;
+    }
+
+    footer {
+      padding: 13px 20px;
+      text-align: center;
+      color: #68747d;
+      font-size: 0.76rem;
+      background: #eee9df;
+      border-top: 1px solid var(--line);
+    }
+
+    footer a {
+      color: var(--accent-dark);
+      font-weight: 750;
+    }
+
+    .copyright-mark {
+      color: var(--accent-dark);
+      font-size: 1.08em;
+      font-weight: 750;
+      line-height: 1;
+    }
+
+    .support-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 16px;
+      padding: 8px clamp(8px, 4vw, 20px);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+
+    .support-footer .issues-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      padding: 3px 8px;
+      border: 1px solid #c9ded9;
+      border-radius: 7px;
+      background: var(--accent-soft);
+    }
+
+    @media (max-width: 610px) {
+      main { margin: 14px auto; width: min(100% - 18px, 780px); }
+      header, .content { padding-left: 20px; padding-right: 20px; }
+      .fields { grid-template-columns: 0.62fr 1.38fr; gap: 10px; }
+      .reverse-fields { grid-template-columns: 1fr; }
+      .converter-units { grid-template-columns: minmax(0, 1fr) clamp(38px, 12vw, 52px) minmax(0, 1fr); gap: 8px; }
+      .converter-unit-picker { padding-right: 20px; padding-left: 8px; font-size: clamp(0.75rem, 3.6vw, 1rem); }
+      .converter-unit-picker::after { right: 9px; }
+      .options { grid-template-columns: 1fr; }
+      .readout-field { grid-column: auto; }
+      .details { grid-template-columns: 1fr; }
+      .detail { border-right: 0; border-bottom: 1px solid #c9ded9; }
+      .detail:last-child { border-bottom: 0; }
+    }
+
+    @media print {
+      body { background: white; }
+      main { width: 100%; margin: 0; }
+      .calculator { box-shadow: none; border: 0; }
+      .buttons, footer, .support-footer { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="calculator" aria-labelledby="page-title">
+      <header>
+        <h1 id="page-title">Drafting Scale Calculator</h1>
+      </header>
+
+      <div class="content">
+        <p class="section-title">Real-world measurement</p>
+
+        <div class="fields">
+          <label>
+            Feet
+            <input id="feet" type="number" inputmode="decimal" min="0" step="any" placeholder="Example: 7" autocomplete="off">
+          </label>
+
+          <label>
+            Inches
+            <input id="inches" type="text" inputmode="decimal" placeholder="Example: 8 3/4" autocomplete="off">
+            <small>Accepts 8.75, 8 3/4, 3/4, or a whole number.</small>
+          </label>
+        </div>
+
+        <div class="options">
+          <label class="readout-field">
+            Readout
+            <select id="readout">
+              <option value="normal" selected>Normal</option>
+              <option value="16">Sixteenths</option>
+              <option value="8">Eighths</option>
+              <option value="4">Quarters</option>
+            </select>
+          </label>
+
+          <label>
+            Drawing scale
+            <span class="scale-option-picker">
+              <span id="scale-name" class="scale-option-name" aria-hidden="true">¼″ = 1′ (1 inch = 4 feet)</span>
+              <select id="scale">
+                <option value="96">⅛″ = 1′ (1 inch = 8 feet)</option>
+                <option value="48" selected>¼″ = 1′ (1 inch = 4 feet) — COMMON</option>
+                <option value="32">⅜″ = 1′ (1 inch = 2 feet 8 inches)</option>
+                <option value="24">½″ = 1′ (1 inch = 2 feet) — COMMON</option>
+                <option value="16">¾″ = 1′ (1 inch = 1 foot 4 inches)</option>
+                <option value="12">1″ = 1′ (1 inch = 1 foot)</option>
+              </select>
+            </span>
+          </label>
+
+          <label>
+            Rounding
+            <span class="scale-option-picker">
+              <span id="rounding-name" class="scale-option-name" aria-hidden="true">Up to ¹⁄₁₆ inch</span>
+              <select id="rounding">
+                <option value="none:64">Exact (shown to ¹⁄₆₄ inch)</option>
+                <option value="precise:32">Precise (shown to ¹⁄₃₂ inch)</option>
+                <option value="nearest:16">Nearest ¹⁄₁₆ inch — COMMON</option>
+                <option value="nearest:8">Nearest ⅛ inch — COMMON</option>
+                <option value="nearest:4">Nearest ¼ inch</option>
+                <option value="up:16" selected>Up to ¹⁄₁₆ inch — COMMON</option>
+                <option value="up:8">Up to ⅛ inch — COMMON</option>
+                <option value="up:4">Up to ¼ inch</option>
+              </select>
+            </span>
+          </label>
+        </div>
+
+        <div class="buttons">
+          <button id="calculate" type="button">Calculate</button>
+          <button id="clear" type="button">Clear</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+
+        <div id="error" class="error" role="alert"></div>
+
+        <section id="result" class="result" aria-live="polite">
+          <div class="result-main">
+            <p class="result-label">Draw this length</p>
+            <p id="answer" class="answer">—</p>
+            <p id="square-answer" class="square-answer"></p>
+          </div>
+          <div class="details">
+            <div class="detail">
+              <span>Real measurement</span>
+              <strong id="real">—</strong>
+            </div>
+            <div class="detail">
+              <span>Exact before rounding</span>
+              <strong id="exact">—</strong>
+            </div>
+            <div class="detail">
+              <span>Scale factor used</span>
+              <strong id="factor">—</strong>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <footer><span class="copyright-mark">©</span> <a href="https://github.com/ledfootfam/DSCalc" target="_blank" rel="noopener noreferrer">ledfootfam.github.io</a></footer>
+    </section>
+
+    <section class="calculator" aria-labelledby="reverse-page-title">
+      <header>
+        <h1 id="reverse-page-title">Reverse Scale Calculator</h1>
+      </header>
+
+      <div class="content">
+        <p class="section-title">Drawing measurement</p>
+
+        <div class="fields reverse-fields">
+          <label>
+            Drawing inches
+            <input id="reverse-inches" type="text" inputmode="decimal" placeholder="Example: 5/16" autocomplete="off">
+            <small>Accepts 1.75, 1 3/4, 5/16, or a whole number.</small>
+          </label>
+        </div>
+
+        <div class="options">
+          <label class="readout-field">
+            Readout
+            <select id="reverse-readout">
+              <option value="normal" selected>Normal</option>
+              <option value="16">Sixteenths</option>
+              <option value="8">Eighths</option>
+              <option value="4">Quarters</option>
+            </select>
+          </label>
+
+          <label>
+            Drawing scale
+            <span class="scale-option-picker">
+              <span id="reverse-scale-name" class="scale-option-name" aria-hidden="true">¼″ = 1′ (1 inch = 4 feet)</span>
+              <select id="reverse-scale">
+                <option value="96">⅛″ = 1′ (1 inch = 8 feet)</option>
+                <option value="48" selected>¼″ = 1′ (1 inch = 4 feet) — COMMON</option>
+                <option value="32">⅜″ = 1′ (1 inch = 2 feet 8 inches)</option>
+                <option value="24">½″ = 1′ (1 inch = 2 feet) — COMMON</option>
+                <option value="16">¾″ = 1′ (1 inch = 1 foot 4 inches)</option>
+                <option value="12">1″ = 1′ (1 inch = 1 foot)</option>
+              </select>
+            </span>
+          </label>
+
+          <label>
+            Rounding
+            <span class="scale-option-picker">
+              <span id="reverse-rounding-name" class="scale-option-name" aria-hidden="true">Nearest ¹⁄₁₆ inch</span>
+              <select id="reverse-rounding">
+                <option value="nearest:16" selected>Nearest ¹⁄₁₆ inch — COMMON</option>
+                <option value="nearest:8">Nearest ⅛ inch — COMMON</option>
+                <option value="nearest:4">Nearest ¼ inch</option>
+                <option value="up:16">Up to ¹⁄₁₆ inch — COMMON</option>
+                <option value="up:8">Up to ⅛ inch — COMMON</option>
+                <option value="up:4">Up to ¼ inch</option>
+              </select>
+            </span>
+          </label>
+        </div>
+
+        <div class="buttons">
+          <button id="reverse-calculate" type="button">Calculate</button>
+          <button id="reverse-clear" type="button">Clear</button>
+          <button id="reverse-reset" type="button">Reset</button>
+        </div>
+
+        <div id="reverse-error" class="error" role="alert"></div>
+
+        <section id="reverse-result" class="result" aria-live="polite">
+          <div class="result-main">
+            <p class="result-label">Real-world measurement</p>
+            <p id="reverse-answer" class="answer">—</p>
+          </div>
+          <div class="details">
+            <div class="detail">
+              <span>Drawing measurement</span>
+              <strong id="reverse-drawing">—</strong>
+            </div>
+            <div class="detail">
+              <span>Exact before rounding</span>
+              <strong id="reverse-exact">—</strong>
+            </div>
+            <div class="detail">
+              <span>Scale factor used</span>
+              <strong id="reverse-factor">—</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer><span class="copyright-mark">©</span> <a href="https://github.com/ledfootfam/DSCalc" target="_blank" rel="noopener noreferrer">ledfootfam.github.io</a></footer>
+    </section>
+
+    <section class="calculator" aria-labelledby="midpoint-page-title">
+      <header>
+        <h1 id="midpoint-page-title">Midpoint Calculator</h1>
+      </header>
+
+      <div class="content">
+        <p class="section-title">Full measurement</p>
+
+        <div class="fields">
+          <label>
+            Feet
+            <input id="midpoint-feet" type="text" inputmode="decimal" placeholder="Example: 22" autocomplete="off">
+          </label>
+
+          <label>
+            Inches
+            <input id="midpoint-inches" type="text" inputmode="decimal" placeholder="Example: 3 5/16" autocomplete="off">
+            <small>Accepts 8.25, 8 1/2, 5/16, or a whole number.</small>
+          </label>
+        </div>
+
+        <div class="options">
+          <label class="readout-field">
+            Rounding
+            <select id="midpoint-rounding">
+              <option value="exact:64">Exact (shown to ¹⁄₆₄ inch)</option>
+              <option value="precise:32">Precise (shown to ¹⁄₃₂ inch)</option>
+              <option value="normal" selected>Normal</option>
+              <option value="nearest:16">Nearest ¹⁄₁₆ inch — COMMON</option>
+              <option value="nearest:8">Nearest ⅛ inch — COMMON</option>
+              <option value="nearest:4">Nearest ¼ inch</option>
+              <option value="nearest:2">Nearest ½ inch</option>
+              <option value="nearest:1">Nearest inch</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="buttons">
+          <button id="midpoint-calculate" type="button">Calculate</button>
+          <button id="midpoint-clear" type="button">Clear</button>
+          <button id="midpoint-reset" type="button">Reset</button>
+        </div>
+
+        <div id="midpoint-error" class="error" role="alert"></div>
+
+        <section id="midpoint-result" class="result" aria-live="polite">
+          <div class="result-main">
+            <p class="result-label">Middle measurement</p>
+            <p id="midpoint-answer" class="answer">—</p>
+          </div>
+          <div class="details">
+            <div class="detail">
+              <span>Full measurement</span>
+              <strong id="midpoint-original">—</strong>
+            </div>
+            <div class="detail">
+              <span>Midpoint to nearest ¹⁄₁₆</span>
+              <strong id="midpoint-exact">—</strong>
+            </div>
+            <div class="detail">
+              <span>Rounding used</span>
+              <strong id="midpoint-rounding-used">—</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer><span class="copyright-mark">©</span> <a href="https://github.com/ledfootfam/DSCalc" target="_blank" rel="noopener noreferrer">ledfootfam.github.io</a></footer>
+    </section>
+
+    <section class="calculator" aria-labelledby="measurement-page-title">
+      <header>
+        <h1 id="measurement-page-title">Measurement Calculator</h1>
+      </header>
+
+      <div class="content">
+        <p class="section-title">First measurement</p>
+
+        <div class="fields">
+          <label>
+            Feet
+            <input id="measurement-a-feet" type="text" inputmode="decimal" placeholder="Example: 14" autocomplete="off">
+          </label>
+
+          <label>
+            Inches
+            <input id="measurement-a-inches" type="text" inputmode="decimal" placeholder="Example: 6 5/16" autocomplete="off">
+            <small>Accepts decimals, fractions, mixed numbers, or total inches.</small>
+          </label>
+        </div>
+
+        <div class="measurement-operation">
+          <label>
+            Operation
+            <select id="measurement-operation">
+              <option value="add" selected>Add (+)</option>
+              <option value="subtract">Subtract (−)</option>
+              <option value="multiply">Multiply (×)</option>
+              <option value="divide">Divide (÷)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="measurement-b-group">
+          <p class="measurement-subtitle">Second measurement</p>
+          <div class="fields">
+            <label>
+              Feet
+              <input id="measurement-b-feet" type="text" inputmode="decimal" placeholder="Example: 0" autocomplete="off">
+            </label>
+
+            <label>
+              Inches
+              <input id="measurement-b-inches" type="text" inputmode="decimal" placeholder="Example: 174.2" autocomplete="off">
+              <small>Leave Feet blank when entering the entire measurement in inches.</small>
+            </label>
+          </div>
+        </div>
+
+        <div id="measurement-scalar-group" class="hidden">
+          <p class="measurement-subtitle">Number</p>
+          <label>
+            Multiply or divide by
+            <input id="measurement-scalar" type="text" inputmode="decimal" placeholder="Example: 2" autocomplete="off">
+            <small>Accepts a decimal, fraction, mixed number, or whole number.</small>
+          </label>
+        </div>
+
+        <div class="options">
+          <label class="readout-field measurement-rounding-field">
+            Rounding
+            <select id="measurement-rounding">
+              <option value="exact:64">Exact (shown to ¹⁄₆₄ inch)</option>
+              <option value="precise:32">Precise (shown to ¹⁄₃₂ inch)</option>
+              <option value="normal" selected>Normal</option>
+              <option value="nearest:16">Nearest ¹⁄₁₆ inch — COMMON</option>
+              <option value="nearest:8">Nearest ⅛ inch — COMMON</option>
+              <option value="nearest:4">Nearest ¼ inch</option>
+              <option value="nearest:2">Nearest ½ inch</option>
+              <option value="nearest:1">Nearest inch</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="buttons">
+          <button id="measurement-calculate" type="button">Calculate</button>
+          <button id="measurement-clear" type="button">Clear</button>
+          <button id="measurement-reset" type="button">Reset</button>
+        </div>
+
+        <div id="measurement-error" class="error" role="alert"></div>
+
+        <section id="measurement-result" class="result" aria-live="polite">
+          <div class="result-main">
+            <p class="result-label">Measurement result</p>
+            <p id="measurement-answer" class="answer">—</p>
+          </div>
+          <div class="details">
+            <div class="detail">
+              <span>Calculation</span>
+              <strong id="measurement-calculation">—</strong>
+            </div>
+            <div class="detail">
+              <span>Exact total</span>
+              <strong id="measurement-exact">—</strong>
+            </div>
+            <div class="detail">
+              <span>Rounding used</span>
+              <strong id="measurement-rounding-used">—</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer><span class="copyright-mark">©</span> <a href="https://github.com/ledfootfam/DSCalc" target="_blank" rel="noopener noreferrer">ledfootfam.github.io</a></footer>
+    </section>
+
+    <section class="calculator" aria-labelledby="simple-page-title">
+      <header>
+        <h1 id="simple-page-title">Simple Calculator</h1>
+      </header>
+
+      <div class="content">
+        <div class="simple-display" aria-live="polite">
+          <div id="simple-expression" class="simple-expression"></div>
+          <div id="simple-value" class="simple-value">0</div>
+        </div>
+
+        <div class="simple-actions">
+          <button id="simple-clear" type="button">Clear</button>
+          <button id="simple-reset" type="button">Reset</button>
+        </div>
+
+        <div id="simple-keypad" class="simple-keypad" aria-label="Calculator keypad">
+          <button class="simple-key" type="button" data-simple-action="backspace" aria-label="Backspace">⌫</button>
+          <button class="simple-key" type="button" data-simple-action="sign" aria-label="Change sign">±</button>
+          <button class="simple-key" type="button" data-simple-action="percent" aria-label="Percent">%</button>
+          <button class="simple-key operator" type="button" data-simple-operator="÷">÷</button>
+
+          <button class="simple-key" type="button" data-simple-digit="7">7</button>
+          <button class="simple-key" type="button" data-simple-digit="8">8</button>
+          <button class="simple-key" type="button" data-simple-digit="9">9</button>
+          <button class="simple-key operator" type="button" data-simple-operator="×">×</button>
+
+          <button class="simple-key" type="button" data-simple-digit="4">4</button>
+          <button class="simple-key" type="button" data-simple-digit="5">5</button>
+          <button class="simple-key" type="button" data-simple-digit="6">6</button>
+          <button class="simple-key operator" type="button" data-simple-operator="−">−</button>
+
+          <button class="simple-key" type="button" data-simple-digit="1">1</button>
+          <button class="simple-key" type="button" data-simple-digit="2">2</button>
+          <button class="simple-key" type="button" data-simple-digit="3">3</button>
+          <button class="simple-key operator" type="button" data-simple-operator="+">+</button>
+
+          <button class="simple-key zero" type="button" data-simple-digit="0">0</button>
+          <button class="simple-key" type="button" data-simple-action="decimal">.</button>
+          <button class="simple-key equals" type="button" data-simple-action="equals">=</button>
+        </div>
+
+        <div class="simple-history">
+          <p class="simple-history-title">Last ten calculations</p>
+          <div id="simple-history-list" class="history-list">
+            <p class="history-empty">No calculations yet.</p>
+          </div>
+        </div>
+      </div>
+
+      <footer><span class="copyright-mark">©</span> <a href="https://github.com/ledfootfam/DSCalc" target="_blank" rel="noopener noreferrer">ledfootfam.github.io</a></footer>
+    </section>
+
+    <section class="calculator" aria-labelledby="converter-page-title">
+      <header>
+        <h1 id="converter-page-title">Measurement Converter</h1>
+      </header>
+
+      <div class="content">
+        <p class="section-title">Length measurement</p>
+
+        <label>
+          Measurement
+          <input id="converter-input" type="text" inputmode="decimal" placeholder="Example: 180 or 6 ft 2 3/4 in" autocomplete="off">
+          <small>Accepts decimals, fractions, mixed numbers, unit abbreviations, and feet with inches.</small>
+        </label>
+
+        <div class="converter-units">
+          <label>
+            From
+            <span class="converter-unit-picker">
+              <span id="converter-from-name" class="converter-unit-name" aria-hidden="true">Centimeters</span>
+              <select id="converter-from">
+                <option value="mm">Metric - Millimeters</option>
+                <option value="cm" selected>Metric - Centimeters</option>
+                <option value="m">Metric - Meters</option>
+                <option value="km">Metric - Kilometers</option>
+                <option value="in">Imperial - Inches</option>
+                <option value="ft">Imperial - Feet</option>
+                <option value="yd">Imperial - Yards</option>
+                <option value="mi">Imperial - Miles</option>
+              </select>
+            </span>
+          </label>
+
+          <button id="converter-swap" type="button" aria-label="Swap From and To units">⇄</button>
+
+          <label>
+            To
+            <span class="converter-unit-picker">
+              <span id="converter-to-name" class="converter-unit-name" aria-hidden="true">Inches</span>
+              <select id="converter-to">
+                <option value="mm">Metric - Millimeters</option>
+                <option value="cm">Metric - Centimeters</option>
+                <option value="m">Metric - Meters</option>
+                <option value="km">Metric - Kilometers</option>
+                <option value="in" selected>Imperial - Inches</option>
+                <option value="ft">Imperial - Feet</option>
+                <option value="yd">Imperial - Yards</option>
+                <option value="mi">Imperial - Miles</option>
+              </select>
+            </span>
+          </label>
+        </div>
+
+        <div class="options">
+          <label class="readout-field">
+            Imperial precision
+            <select id="converter-precision">
+              <option value="exact:64">Exact (shown to ¹⁄₆₄ inch)</option>
+              <option value="precise:32">Precise (shown to ¹⁄₃₂ inch)</option>
+              <option value="normal" selected>Normal</option>
+              <option value="nearest:16">Nearest ¹⁄₁₆ inch — COMMON</option>
+              <option value="nearest:8">Nearest ⅛ inch — COMMON</option>
+              <option value="nearest:4">Nearest ¼ inch</option>
+              <option value="nearest:2">Nearest ½ inch</option>
+              <option value="nearest:1">Nearest inch</option>
+            </select>
+            <small>Used for ruler-style results; metric conversions remain decimals.</small>
+          </label>
+        </div>
+
+        <div class="buttons">
+          <button id="converter-convert" type="button">Convert</button>
+          <button id="converter-clear" type="button">Clear</button>
+          <button id="converter-reset" type="button">Reset</button>
+        </div>
+
+        <div id="converter-error" class="error" role="alert"></div>
+
+        <section id="converter-result" class="result" aria-live="polite">
+          <div class="result-main">
+            <p class="result-label">Converted measurement</p>
+            <p id="converter-answer" class="answer">—</p>
+            <p id="converter-secondary" class="square-answer converter-secondary"></p>
+          </div>
+          <div class="details">
+            <div class="detail">
+              <span>Original measurement</span>
+              <strong id="converter-original">—</strong>
+            </div>
+            <div class="detail">
+              <span>Decimal conversion</span>
+              <strong id="converter-decimal">—</strong>
+            </div>
+            <div class="detail">
+              <span>Imperial precision</span>
+              <strong id="converter-precision-used">—</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer><span class="copyright-mark">©</span> <a href="https://github.com/ledfootfam/DSCalc" target="_blank" rel="noopener noreferrer">ledfootfam.github.io</a></footer>
+    </section>
+    <footer class="support-footer">
+      <a class="issues-link" href="https://github.com/ledfootfam/DSCalc/issues" target="_blank" rel="noopener noreferrer" aria-label="Report issues on GitHub">Report Issues</a>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (id) => document.getElementById(id);
+      const feetInput = $("feet");
+      const inchesInput = $("inches");
+      const scaleInput = $("scale");
+      const roundingInput = $("rounding");
+      const readoutInput = $("readout");
+      const resultBox = $("result");
+      const errorBox = $("error");
+      const reverseInchesInput = $("reverse-inches");
+      const reverseScaleInput = $("reverse-scale");
+      const reverseRoundingInput = $("reverse-rounding");
+      const reverseReadoutInput = $("reverse-readout");
+      const reverseResultBox = $("reverse-result");
+      const reverseErrorBox = $("reverse-error");
+      const midpointFeetInput = $("midpoint-feet");
+      const midpointInchesInput = $("midpoint-inches");
+      const midpointRoundingInput = $("midpoint-rounding");
+      const midpointResultBox = $("midpoint-result");
+      const midpointErrorBox = $("midpoint-error");
+      const measurementAFeetInput = $("measurement-a-feet");
+      const measurementAInchesInput = $("measurement-a-inches");
+      const measurementBFeetInput = $("measurement-b-feet");
+      const measurementBInchesInput = $("measurement-b-inches");
+      const measurementScalarInput = $("measurement-scalar");
+      const measurementOperationInput = $("measurement-operation");
+      const measurementRoundingInput = $("measurement-rounding");
+      const measurementResultBox = $("measurement-result");
+      const measurementErrorBox = $("measurement-error");
+      const converterInput = $("converter-input");
+      const converterFromInput = $("converter-from");
+      const converterToInput = $("converter-to");
+      const converterPrecisionInput = $("converter-precision");
+      const converterResultBox = $("converter-result");
+      const converterErrorBox = $("converter-error");
+
+      const superscriptFractions = {
+        "1/2": "½", "1/3": "⅓", "2/3": "⅔", "1/4": "¼", "3/4": "¾",
+        "1/5": "⅕", "2/5": "⅖", "3/5": "⅗", "4/5": "⅘", "1/6": "⅙",
+        "5/6": "⅚", "1/8": "⅛", "3/8": "⅜", "5/8": "⅝", "7/8": "⅞"
+      };
+
+      // calc ref: c6f1n8o3d7n2a9r4b6e3d
+      function bigintGcd(a, b) {
+        a = a < 0n ? -a : a;
+        b = b < 0n ? -b : b;
+        while (b) [a, b] = [b, a % b];
+        return a || 1n;
+      }
+
+      function reduceRational(numerator, denominator) {
+        if (denominator === 0n) throw new Error("The fraction denominator cannot be zero.");
+        if (denominator < 0n) {
+          numerator = -numerator;
+          denominator = -denominator;
+        }
+        const divisor = bigintGcd(numerator, denominator);
+        return { numerator: numerator / divisor, denominator: denominator / divisor };
+      }
+
+      function parseRationalMeasurement(value) {
+        const text = String(value ?? "").trim().replace(/[−–—]/g, "-");
+        if (!text) return { numerator: 0n, denominator: 1n };
+
+        const decimal = text.match(/^(-?)(\d+)(?:\.(\d+))?$/);
+        if (decimal) {
+          const decimalPlaces = decimal[3] || "";
+          const denominator = 10n ** BigInt(decimalPlaces.length);
+          let numerator = BigInt(decimal[2]) * denominator;
+          if (decimalPlaces) numerator += BigInt(decimalPlaces);
+          if (decimal[1]) numerator = -numerator;
+          return reduceRational(numerator, denominator);
+        }
+
+        const mixed = text.match(/^(-?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+        if (mixed) {
+          const denominator = BigInt(mixed[4]);
+          if (denominator === 0n) throw new Error("The fraction denominator cannot be zero.");
+          let numerator = BigInt(mixed[2]) * denominator + BigInt(mixed[3]);
+          if (mixed[1]) numerator = -numerator;
+          return reduceRational(numerator, denominator);
+        }
+
+        const fraction = text.match(/^(-?)(\d+)\s*\/\s*(\d+)$/);
+        if (fraction) {
+          const denominator = BigInt(fraction[3]);
+          if (denominator === 0n) throw new Error("The fraction denominator cannot be zero.");
+          let numerator = BigInt(fraction[2]);
+          if (fraction[1]) numerator = -numerator;
+          return reduceRational(numerator, denominator);
+        }
+
+        throw new Error("Enter a whole number, decimal, or fraction such as 3 5/16.");
+      }
+
+      function addRationals(first, second) {
+        return reduceRational(
+          first.numerator * second.denominator + second.numerator * first.denominator,
+          first.denominator * second.denominator
+        );
+      }
+
+      function multiplyRational(value, multiplier) {
+        return reduceRational(value.numerator * BigInt(multiplier), value.denominator);
+      }
+
+      function divideRational(value, divisor) {
+        return reduceRational(value.numerator, value.denominator * BigInt(divisor));
+      }
+
+      function multiplyRationalValues(first, second) {
+        return reduceRational(
+          first.numerator * second.numerator,
+          first.denominator * second.denominator
+        );
+      }
+
+      function divideRationalValues(first, second) {
+        if (second.numerator === 0n) throw new Error("Cannot divide by zero.");
+        return reduceRational(
+          first.numerator * second.denominator,
+          first.denominator * second.numerator
+        );
+      }
+
+      function roundRationalToDenominator(value, denominator) {
+        const displayDenominator = BigInt(denominator);
+        const isNegative = value.numerator < 0n;
+        const absoluteNumerator = isNegative ? -value.numerator : value.numerator;
+        const scaledNumerator = absoluteNumerator * displayDenominator;
+        let units = scaledNumerator / value.denominator;
+        const remainder = scaledNumerator % value.denominator;
+        if (remainder * 2n >= value.denominator) units += 1n;
+        if (isNegative) units = -units;
+        return { units, denominator: displayDenominator };
+      }
+
+      function appendRationalNumber(container, units, denominator, keepDenominator = false) {
+        const whole = units / denominator;
+        let numerator = units % denominator;
+        let displayedDenominator = denominator;
+
+        if (!keepDenominator && numerator) {
+          const divisor = bigintGcd(numerator, denominator);
+          numerator /= divisor;
+          displayedDenominator /= divisor;
+        }
+
+        if (whole || !numerator) {
+          container.append(document.createTextNode(String(whole)));
+        }
+
+        if (numerator) {
+          const fraction = document.createElement("span");
+          fraction.textContent = `${numerator}/${displayedDenominator}`;
+          if (whole) {
+            container.append(document.createTextNode(" "));
+            fraction.className = "answer-fraction";
+          }
+          container.append(fraction);
+        }
+      }
+
+      function formatRationalNumberText(units, denominator, keepDenominator = false) {
+        const whole = units / denominator;
+        let numerator = units % denominator;
+        let displayedDenominator = denominator;
+
+        if (!keepDenominator && numerator) {
+          const divisor = bigintGcd(numerator, denominator);
+          numerator /= divisor;
+          displayedDenominator /= divisor;
+        }
+
+        const wholeText = whole ? String(whole) : "";
+        if (numerator) {
+          return `${wholeText}${wholeText ? " " : ""}${numerator}/${displayedDenominator}`;
+        }
+        return wholeText || "0";
+      }
+
+      function formatRationalMeasurementText(totalUnits, denominator, keepDenominator = false) {
+        const unitsPerFoot = 12n * denominator;
+        const feet = totalUnits / unitsPerFoot;
+        const remainingUnits = totalUnits - feet * unitsPerFoot;
+        return `${feet}′ ${formatRationalNumberText(remainingUnits, denominator, keepDenominator)}″ / ${formatRationalNumberText(totalUnits, denominator, keepDenominator)}″`;
+      }
+
+      function showMidpointMeasurement(totalUnits, denominator, keepDenominator = false) {
+        const unitsPerFoot = 12n * denominator;
+        const feet = totalUnits / unitsPerFoot;
+        const remainingUnits = totalUnits - feet * unitsPerFoot;
+        const answer = $("midpoint-answer");
+
+        answer.replaceChildren();
+        answer.append(document.createTextNode(`${feet}′ `));
+        appendRationalNumber(answer, remainingUnits, denominator, keepDenominator);
+        answer.append(document.createTextNode("″ / "));
+        appendRationalNumber(answer, totalUnits, denominator, keepDenominator);
+        answer.append(document.createTextNode("″"));
+      }
+
+      function showSignedMeasurement(answerId, totalUnits, denominator, keepDenominator = false) {
+        const answer = $(answerId);
+        const isNegative = totalUnits < 0n;
+        const absoluteUnits = isNegative ? -totalUnits : totalUnits;
+        const unitsPerFoot = 12n * denominator;
+        const feet = absoluteUnits / unitsPerFoot;
+        const remainingUnits = absoluteUnits - feet * unitsPerFoot;
+
+        answer.replaceChildren();
+        if (isNegative) answer.append(document.createTextNode("−"));
+        answer.append(document.createTextNode(`${feet}′ `));
+        appendRationalNumber(answer, remainingUnits, denominator, keepDenominator);
+        answer.append(document.createTextNode("″ / "));
+        if (isNegative) answer.append(document.createTextNode("−"));
+        appendRationalNumber(answer, absoluteUnits, denominator, keepDenominator);
+        answer.append(document.createTextNode("″"));
+      }
+
+      function formatSignedMeasurementText(value) {
+        const isNegative = value.numerator < 0n;
+        const absoluteNumerator = isNegative ? -value.numerator : value.numerator;
+        const text = formatRationalMeasurementText(absoluteNumerator, value.denominator);
+        return isNegative ? `−${text.replace(" / ", " / −")}` : text;
+      }
+
+      function showDraftingLength(units, denominator, keepDenominator) {
+        const answer = $("answer");
+        answer.replaceChildren();
+        appendRationalNumber(answer, units, denominator, keepDenominator);
+        const singular = units > 0n && units <= denominator;
+        answer.append(document.createTextNode(singular ? " inch" : " inches"));
+      }
+
+      function formatInchUnits(units, denominator = 64n) {
+        const wholeInches = units / denominator;
+        let numerator = units % denominator;
+        let fractionText = "";
+
+        if (numerator) {
+          const divisor = bigintGcd(numerator, denominator);
+          numerator /= divisor;
+          const reducedDenominator = denominator / divisor;
+          const key = `${numerator}/${reducedDenominator}`;
+          fractionText = ` ${superscriptFractions[key] || `${numerator}/${reducedDenominator}`}`;
+        }
+
+        return `${wholeInches}${fractionText}`;
+      }
+
+      function formatReal(totalInches) {
+        const { units: totalUnits } = roundRationalToDenominator(totalInches, 64);
+        const unitsPerFoot = 12n * 64n;
+        const feet = totalUnits / unitsPerFoot;
+        const remainingInchUnits = totalUnits - feet * unitsPerFoot;
+        return `${feet}′ ${formatInchUnits(remainingInchUnits)}″ / ${formatInchUnits(totalUnits)}″`;
+      }
+
+      function parseDraftingFeet(rawFeet) {
+        const text = rawFeet.trim();
+        const feet = Number(text);
+        if (!Number.isFinite(feet) || feet < 0) {
+          throw new Error("Feet must be zero or a positive number.");
+        }
+        // Keep plain decimals exact. Normalize scientific notation from the number input.
+        const [coefficient, exponent = "0"] = (/[eE]/.test(text) ? String(feet) : text).split("e");
+        const value = parseRationalMeasurement(coefficient.replace(/^\+/, "").replace(/^\./, "0."));
+        const shift = Number(exponent);
+        if (shift === 0) return value;
+        return shift < 0
+          ? divideRational(value, 10n ** BigInt(-shift))
+          : multiplyRational(value, 10n ** BigInt(shift));
+      }
+
+      function formatDraftingDecimal(units, places) {
+        const denominator = 10n ** BigInt(places);
+        return `${units / denominator}.${String(units % denominator).padStart(places, "0")}`;
+      }
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.style.display = "block";
+        resultBox.style.display = "none";
+      }
+
+      function calculate() {
+        try {
+          const feet = parseDraftingFeet(feetInput.value);
+          let inches;
+          try {
+            // Allow .5 as well as 0.5, without changing parsing in the other calculators.
+            const text = inchesInput.value.trim().replace(/^([-−–—]?)\.(?=\d)/, (_, sign) => sign + "0.");
+            inches = parseRationalMeasurement(text);
+          } catch (error) {
+            if (error.message === "The fraction denominator cannot be zero.") throw error;
+            throw new Error("Enter inches as a whole number, decimal, or fraction such as 8 3/4.");
+          }
+          if (inches.numerator < 0n) throw new Error("Inches must be zero or a positive number.");
+          if (feet.numerator === 0n && inches.numerator === 0n) {
+            throw new Error("Enter a measurement greater than zero.");
+          }
+
+          const scaleFactor = Number(scaleInput.value);
+          const [mode, denominatorText] = roundingInput.value.split(":");
+          const denominator = BigInt(denominatorText);
+          const totalRealInches = addRationals(multiplyRational(feet, 12), inches);
+          const exactDrawingInches = divideRational(totalRealInches, scaleFactor);
+          const scaledNumerator = exactDrawingInches.numerator * denominator;
+          const units = mode === "up"
+            ? (scaledNumerator + exactDrawingInches.denominator - 1n) / exactDrawingInches.denominator
+            : roundRationalToDenominator(exactDrawingInches, denominator).units;
+
+          // Apply the readout to the final ruler mark, even in Exact mode.
+          const requestedDenominator = readoutInput.value === "normal" ? denominator : BigInt(readoutInput.value);
+          const readoutUnits = units * requestedDenominator;
+          const useFixedReadout = readoutInput.value !== "normal" && readoutUnits % denominator === 0n;
+          showDraftingLength(
+            useFixedReadout ? readoutUnits / denominator : units,
+            useFixedReadout ? requestedDenominator : denominator,
+            useFixedReadout
+          );
+
+          const { units: squareTenths } = roundRationalToDenominator(exactDrawingInches, 40);
+          $("square-answer").textContent = `${formatDraftingDecimal(squareTenths, 1)} quarter-inch squares`;
+
+          const { units: decimalUnits } = roundRationalToDenominator(exactDrawingInches, 10000);
+          $("exact").textContent = `${formatDraftingDecimal(decimalUnits, 4).replace(/0+$/, "").replace(/\.$/, "")} in`;
+          $("factor").textContent = `Divide by ${scaleFactor}`;
+          $("real").textContent = formatReal(totalRealInches);
+
+          errorBox.style.display = "none";
+          resultBox.style.display = "block";
+        } catch (error) {
+          showError(error.message || "Please check the measurement and try again.");
+        }
+      }
+
+      function showReverseError(message) {
+        reverseErrorBox.textContent = message;
+        reverseErrorBox.style.display = "block";
+        reverseResultBox.style.display = "none";
+      }
+
+      function calculateReverse() {
+        try {
+          const drawingText = reverseInchesInput.value.trim();
+          const normalizedText = drawingText.replace(/^([-−–—]?)\.(?=\d)/, (_, sign) => sign + "0.");
+          const drawingInches = parseRationalMeasurement(normalizedText);
+          if (drawingInches.numerator < 0n) {
+            throw new Error("Drawing inches must be zero or a positive number.");
+          }
+          if (drawingInches.numerator === 0n) {
+            throw new Error("Enter a drawing measurement greater than zero.");
+          }
+
+          const scaleFactor = Number(reverseScaleInput.value);
+          const [mode, denominatorText] = reverseRoundingInput.value.split(":");
+          const denominator = BigInt(denominatorText);
+          const exactRealInches = multiplyRational(drawingInches, scaleFactor);
+          const scaledNumerator = exactRealInches.numerator * denominator;
+          const units = mode === "up"
+            ? (scaledNumerator + exactRealInches.denominator - 1n) / exactRealInches.denominator
+            : roundRationalToDenominator(exactRealInches, denominator).units;
+
+          const readout = reverseReadoutInput.value;
+          const requestedDenominator = readout === "normal" ? denominator : BigInt(readout);
+          const readoutUnits = units * requestedDenominator;
+          const useFixedReadout = readout !== "normal" && readoutUnits % denominator === 0n;
+          showSignedMeasurement(
+            "reverse-answer",
+            useFixedReadout ? readoutUnits / denominator : units,
+            useFixedReadout ? requestedDenominator : denominator,
+            useFixedReadout
+          );
+
+          const drawingUnit = drawingInches.numerator <= drawingInches.denominator ? "inch" : "inches";
+          $("reverse-drawing").textContent = `${drawingText} ${drawingUnit}`;
+          const { units: decimalUnits } = roundRationalToDenominator(exactRealInches, 10000);
+          $("reverse-exact").textContent = `${formatDraftingDecimal(decimalUnits, 4).replace(/0+$/, "").replace(/\.$/, "")} in`;
+          $("reverse-factor").textContent = `Multiply by ${scaleFactor}`;
+
+          reverseErrorBox.style.display = "none";
+          reverseResultBox.style.display = "block";
+        } catch (error) {
+          showReverseError(error.message || "Please check the drawing measurement and try again.");
+        }
+      }
+
+      function showMidpointError(message) {
+        midpointErrorBox.textContent = message;
+        midpointErrorBox.style.display = "block";
+        midpointResultBox.style.display = "none";
+      }
+
+      function formatMidpointFullMeasurement(value, decimalPlaces) {
+        if (decimalPlaces === 0) {
+          return formatRationalMeasurementText(value.numerator, value.denominator);
+        }
+
+        // Decimal-only inputs can be converted to feet and inches with no rounding.
+        const unitsPerInch = 10n ** BigInt(decimalPlaces);
+        const unitsPerFoot = 12n * unitsPerInch;
+        const totalUnits = value.numerator * unitsPerInch / value.denominator;
+        const feet = totalUnits / unitsPerFoot;
+        const decimal = (units) => formatDraftingDecimal(units, decimalPlaces).replace(/0+$/, "").replace(/\.$/, "");
+        return `${feet}′ ${decimal(totalUnits % unitsPerFoot)}″ / ${decimal(totalUnits)}″`;
+      }
+
+      function calculateMidpoint() {
+        try {
+          const normalizeInput = (value) => value.trim().replace(/^([-−–—]?)\.(?=\d)/, (_, sign) => sign + "0.");
+          const feetText = normalizeInput(midpointFeetInput.value);
+          const inchesText = normalizeInput(midpointInchesInput.value);
+          const feet = parseRationalMeasurement(feetText);
+          const inches = parseRationalMeasurement(inchesText);
+
+          if (feet.numerator < 0n) throw new Error("Feet must be zero or a positive number.");
+          if (inches.numerator < 0n) throw new Error("Inches must be zero or a positive number.");
+
+          const fullMeasurement = addRationals(multiplyRational(feet, 12), inches);
+          if (fullMeasurement.numerator === 0n) {
+            throw new Error("Enter a measurement greater than zero.");
+          }
+
+          const exactMidpoint = divideRational(fullMeasurement, 2);
+          const roundingValue = midpointRoundingInput.value;
+          const standardMidpoint = roundRationalToDenominator(exactMidpoint, 16);
+          let displayedUnits = standardMidpoint.units;
+          let displayedDenominator = standardMidpoint.denominator;
+          let keepDenominator = false;
+
+          if (roundingValue !== "normal") {
+            const [roundingMode, denominatorText] = roundingValue.split(":");
+            const selectedDenominator = Number(denominatorText);
+            const rounded = roundRationalToDenominator(exactMidpoint, selectedDenominator);
+            displayedUnits = rounded.units;
+            displayedDenominator = rounded.denominator;
+            keepDenominator = roundingMode === "nearest";
+          }
+
+          showMidpointMeasurement(displayedUnits, displayedDenominator, keepDenominator);
+
+          const decimalPlaces = [feetText, inchesText].some((text) => text.includes("/"))
+            ? 0
+            : Math.max(feetText.split(".")[1]?.length ?? 0, inchesText.split(".")[1]?.length ?? 0);
+          $("midpoint-original").textContent = formatMidpointFullMeasurement(fullMeasurement, decimalPlaces);
+          $("midpoint-exact").textContent = formatRationalMeasurementText(
+            standardMidpoint.units,
+            standardMidpoint.denominator
+          );
+
+          const roundingLabels = {
+            "exact:64": "Exact (shown to ¹⁄₆₄ inch)",
+            "precise:32": "Precise (shown to ¹⁄₃₂ inch)",
+            normal: "Normal",
+            "nearest:1": "Nearest inch",
+            "nearest:2": "Nearest ½ inch",
+            "nearest:4": "Nearest ¼ inch",
+            "nearest:8": "Nearest ⅛ inch",
+            "nearest:16": "Nearest ¹⁄₁₆ inch"
+          };
+          $("midpoint-rounding-used").textContent = roundingLabels[roundingValue];
+
+          midpointErrorBox.style.display = "none";
+          midpointResultBox.style.display = "block";
+        } catch (error) {
+          showMidpointError(error.message || "Please check the measurement and try again.");
+        }
+      }
+
+      function parseMeasurementNumber(text) {
+        return parseRationalMeasurement(text.trim().replace(/^([-−–—]?)\.(?=\d)/, (_, sign) => sign + "0."));
+      }
+
+      function parseMeasurementFields(feetInputElement, inchesInputElement, position) {
+        const feetText = feetInputElement.value.trim();
+        const inchesText = inchesInputElement.value.trim();
+        if (!feetText && !inchesText) throw new Error(`Enter a ${position} measurement.`);
+        const feet = parseMeasurementNumber(feetText);
+        const inches = parseMeasurementNumber(inchesText);
+        if (feet.numerator < 0n) throw new Error("Feet must be zero or a positive number.");
+        if (inches.numerator < 0n) throw new Error("Inches must be zero or a positive number.");
+        return addRationals(multiplyRational(feet, 12), inches);
+      }
+
+      function formatEnteredMeasurement(feetValue, inchesValue) {
+        const feetText = String(feetValue).trim();
+        const inchesText = String(inchesValue).trim();
+        if (!feetText || /^0(?:\.0+)?$/.test(feetText)) return `${inchesText || "0"}″`;
+        return `${feetText}′ ${inchesText || "0"}″`;
+      }
+
+      function formatExactMeasurementTotal(value) {
+        const { numerator, denominator } = value;
+        const sign = numerator < 0n ? "-" : "";
+        const magnitude = numerator < 0n ? -numerator : numerator;
+        let remainder = magnitude % denominator;
+        let digits = "";
+        // Use a decimal only if it terminates within the display budget.
+        while (remainder !== 0n && digits.length < 16) {
+          remainder *= 10n;
+          digits += String(remainder / denominator);
+          remainder %= denominator;
+        }
+        if (remainder !== 0n) return sign + formatRationalNumberText(magnitude, denominator);
+        return sign + String(magnitude / denominator) + (digits ? "." + digits : "");
+      }
+
+      function resolveMeasurementRounding(value, roundingValue) {
+        let denominator = 16;
+        let keepDenominator = false;
+        if (roundingValue !== "normal") {
+          const [roundingMode, denominatorText] = roundingValue.split(":");
+          denominator = Number(denominatorText);
+          keepDenominator = roundingMode === "nearest";
+        }
+        const rounded = roundRationalToDenominator(value, denominator);
+        return { ...rounded, keepDenominator };
+      }
+
+      function showMeasurementError(message) {
+        measurementErrorBox.textContent = message;
+        measurementErrorBox.style.display = "block";
+        measurementResultBox.style.display = "none";
+      }
+
+      function updateMeasurementOperationFields() {
+        const usesScalar = ["multiply", "divide"].includes(measurementOperationInput.value);
+        $("measurement-b-group").classList.toggle("hidden", usesScalar);
+        $("measurement-scalar-group").classList.toggle("hidden", !usesScalar);
+      }
+
+      function calculateMeasurement() {
+        try {
+          const first = parseMeasurementFields(measurementAFeetInput, measurementAInchesInput, "first");
+
+          const operation = measurementOperationInput.value;
+          let exactResult;
+          let calculationText;
+
+          if (["add", "subtract"].includes(operation)) {
+            const second = parseMeasurementFields(measurementBFeetInput, measurementBInchesInput, "second");
+            exactResult = operation === "add"
+              ? addRationals(first, second)
+              : addRationals(first, { numerator: -second.numerator, denominator: second.denominator });
+            const symbol = operation === "add" ? "+" : "−";
+            calculationText = `${formatEnteredMeasurement(measurementAFeetInput.value, measurementAInchesInput.value)} ${symbol} ${formatEnteredMeasurement(measurementBFeetInput.value, measurementBInchesInput.value)}`;
+          } else {
+            if (!measurementScalarInput.value.trim()) throw new Error("Enter a number to multiply or divide by.");
+            const scalar = parseMeasurementNumber(measurementScalarInput.value);
+            if (operation === "divide" && scalar.numerator === 0n) throw new Error("Cannot divide by zero.");
+            exactResult = operation === "multiply"
+              ? multiplyRationalValues(first, scalar)
+              : divideRationalValues(first, scalar);
+            const symbol = operation === "multiply" ? "×" : "÷";
+            calculationText = `${formatEnteredMeasurement(measurementAFeetInput.value, measurementAInchesInput.value)} ${symbol} ${measurementScalarInput.value.trim()}`;
+          }
+
+          const roundingValue = measurementRoundingInput.value;
+          const displayed = resolveMeasurementRounding(exactResult, roundingValue);
+          showSignedMeasurement(
+            "measurement-answer",
+            displayed.units,
+            displayed.denominator,
+            displayed.keepDenominator
+          );
+
+          const measurementRoundingLabels = {
+            "exact:64": "Exact (shown to ¹⁄₆₄ inch)",
+            "precise:32": "Precise (shown to ¹⁄₃₂ inch)",
+            normal: "Normal",
+            "nearest:16": "Nearest ¹⁄₁₆ inch",
+            "nearest:8": "Nearest ⅛ inch",
+            "nearest:4": "Nearest ¼ inch",
+            "nearest:2": "Nearest ½ inch",
+            "nearest:1": "Nearest inch"
+          };
+          const exactUnit = exactResult.numerator < 0n ? -exactResult.numerator : exactResult.numerator;
+          const unitWord = exactUnit === exactResult.denominator ? "inch" : "inches";
+
+          $("measurement-calculation").textContent = calculationText;
+          $("measurement-exact").textContent = `${formatExactMeasurementTotal(exactResult)} ${unitWord}`;
+          $("measurement-rounding-used").textContent = measurementRoundingLabels[roundingValue];
+
+          measurementErrorBox.style.display = "none";
+          measurementResultBox.style.display = "block";
+        } catch (error) {
+          showMeasurementError(error.message || "Please check the measurements and try again.");
+        }
+      }
+
+      let simpleCurrent = "0";
+      let simpleExactValue = null;
+      let simpleOperandLabel = "";
+      let simpleStoredValue = null;
+      let simplePendingOperator = null;
+      let simpleWaitingForNumber = false;
+      let simpleJustCalculated = false;
+      let simpleTrail = [];
+      let simpleLastExpression = "";
+      let simpleHistory = [];
+
+      function formatSimpleNumber(value) {
+        if (value.numerator === 0n) return "0";
+        const sign = value.numerator < 0n ? "-" : "";
+        const numerator = value.numerator < 0n ? -value.numerator : value.numerator;
+        const { denominator } = value;
+
+        // Round the display to 12 significant digits; never round the stored value.
+        let exponent = String(numerator).length - String(denominator).length;
+        if (exponent >= 0
+          ? numerator < denominator * 10n ** BigInt(exponent)
+          : numerator * 10n ** BigInt(-exponent) < denominator) {
+          exponent--;
+        }
+        const shift = 11 - exponent;
+        const scaled = shift >= 0
+          ? { numerator: numerator * 10n ** BigInt(shift), denominator }
+          : { numerator, denominator: denominator * 10n ** BigInt(-shift) };
+        let { units } = roundRationalToDenominator(scaled, 1);
+        if (units === 1000000000000n) {
+          units /= 10n;
+          exponent++;
+        }
+
+        const digits = String(units).replace(/0+$/, "");
+        if (exponent >= 12 || exponent < -9) {
+          const mantissa = digits.length > 1 ? digits[0] + "." + digits.slice(1) : digits;
+          return sign + mantissa + "e" + (exponent >= 0 ? "+" : "") + exponent;
+        }
+        const decimalIndex = exponent + 1;
+        if (decimalIndex <= 0) return sign + "0." + "0".repeat(-decimalIndex) + digits;
+        if (decimalIndex >= digits.length) return sign + digits.padEnd(decimalIndex, "0");
+        return sign + digits.slice(0, decimalIndex) + "." + digits.slice(decimalIndex);
+      }
+
+      function checkSimpleValue(value) {
+        if (String(value.numerator).replace(/^-/, "").length > 256 || String(value.denominator).length > 256) {
+          throw new Error("Result is too large.");
+        }
+        return value;
+      }
+
+      function setSimpleValue(value, label = "") {
+        simpleExactValue = checkSimpleValue(value);
+        simpleCurrent = formatSimpleNumber(simpleExactValue);
+        simpleOperandLabel = label;
+      }
+
+      function simpleValue() {
+        return simpleExactValue ?? parseRationalMeasurement(simpleCurrent.replace(/\.$/, ""));
+      }
+
+      function simpleOperandText() {
+        return simpleOperandLabel || simpleCurrent.replace(/\.$/, "");
+      }
+
+      function updateSimpleDisplay() {
+        $("simple-value").textContent = simpleCurrent;
+        const expression = simplePendingOperator
+          ? [...simpleTrail, simplePendingOperator, ...(simpleWaitingForNumber ? [] : [simpleOperandText()])].join(" ")
+          : simpleLastExpression;
+        $("simple-expression").textContent = expression;
+      }
+
+      function renderSimpleHistory() {
+        const list = $("simple-history-list");
+        list.replaceChildren();
+        if (!simpleHistory.length) {
+          const empty = document.createElement("p");
+          empty.className = "history-empty";
+          empty.textContent = "No calculations yet.";
+          list.append(empty);
+          return;
+        }
+
+        simpleHistory.forEach((entry) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "history-item";
+          button.setAttribute("aria-label", "Use result " + entry.resultText);
+          const expression = document.createElement("span");
+          expression.textContent = entry.expression;
+          const result = document.createElement("strong");
+          result.textContent = entry.resultText;
+          button.append(expression, result);
+          button.addEventListener("click", () => {
+            const hasPendingOperation = Boolean(simplePendingOperator);
+            setSimpleValue(entry.value);
+            simpleWaitingForNumber = false;
+            simpleJustCalculated = !hasPendingOperation;
+            simpleLastExpression = hasPendingOperation ? "" : entry.expression + " =";
+            updateSimpleDisplay();
+          });
+          list.append(button);
+        });
+      }
+
+      function clearSimpleCurrent() {
+        simpleCurrent = "0";
+        simpleExactValue = null;
+        simpleOperandLabel = "";
+        simpleStoredValue = null;
+        simplePendingOperator = null;
+        simpleWaitingForNumber = false;
+        simpleJustCalculated = false;
+        simpleTrail = [];
+        simpleLastExpression = "";
+        updateSimpleDisplay();
+      }
+
+      function resetSimpleCalculator() {
+        clearSimpleCurrent();
+        simpleHistory = [];
+        renderSimpleHistory();
+      }
+
+      function prepareSimpleInput() {
+        if (simpleCurrent === "Error" || (simpleJustCalculated && !simplePendingOperator)) {
+          clearSimpleCurrent();
+        }
+        if (simpleWaitingForNumber || simpleExactValue !== null) {
+          simpleCurrent = "0";
+          simpleWaitingForNumber = false;
+          simpleExactValue = null;
+          simpleOperandLabel = "";
+        }
+        simpleJustCalculated = false;
+      }
+
+      function inputSimpleDigit(digit) {
+        prepareSimpleInput();
+        if (simpleCurrent.replace(/[^0-9]/g, "").length >= 128) {
+          showSimpleError("Number is too long.");
+          return;
+        }
+        simpleCurrent = simpleCurrent === "0" ? digit
+          : simpleCurrent === "-0" ? "-" + digit
+          : simpleCurrent + digit;
+        updateSimpleDisplay();
+      }
+
+      function inputSimpleDecimal() {
+        prepareSimpleInput();
+        if (!simpleCurrent.includes(".")) simpleCurrent += ".";
+        updateSimpleDisplay();
+      }
+
+      function calculateSimpleOperation(first, second, operator) {
+        if (operator === "+") return addRationals(first, second);
+        if (operator === "−") return addRationals(first, multiplyRational(second, -1));
+        if (operator === "×") return multiplyRationalValues(first, second);
+        return divideRationalValues(first, second);
+      }
+
+      function chooseSimpleOperator(operator) {
+        if (simpleCurrent === "Error") return;
+        try {
+          if (!simplePendingOperator) {
+            simpleStoredValue = simpleValue();
+            simpleTrail = [simpleOperandText()];
+          } else if (!simpleWaitingForNumber) {
+            simpleTrail.push(simplePendingOperator, simpleOperandText());
+            setSimpleValue(calculateSimpleOperation(simpleStoredValue, simpleValue(), simplePendingOperator));
+            simpleStoredValue = simpleExactValue;
+          }
+          simplePendingOperator = operator;
+          simpleWaitingForNumber = true;
+          simpleJustCalculated = false;
+          simpleLastExpression = "";
+          updateSimpleDisplay();
+        } catch (error) {
+          showSimpleError(error.message);
+        }
+      }
+
+      function showSimpleError(message) {
+        clearSimpleCurrent();
+        simpleCurrent = "Error";
+        simpleJustCalculated = true;
+        simpleLastExpression = message;
+        updateSimpleDisplay();
+      }
+
+      function completeSimpleCalculation() {
+        if (!simplePendingOperator || simpleWaitingForNumber) return;
+        try {
+          const expression = [...simpleTrail, simplePendingOperator, simpleOperandText()].join(" ");
+          const value = calculateSimpleOperation(simpleStoredValue, simpleValue(), simplePendingOperator);
+          setSimpleValue(value);
+          simpleHistory.unshift({ expression, resultText: simpleCurrent, value });
+          simpleHistory = simpleHistory.slice(0, 10);
+          simpleStoredValue = null;
+          simplePendingOperator = null;
+          simpleWaitingForNumber = false;
+          simpleJustCalculated = true;
+          simpleTrail = [];
+          simpleLastExpression = expression + " =";
+          renderSimpleHistory();
+          updateSimpleDisplay();
+        } catch (error) {
+          showSimpleError(error.message);
+        }
+      }
+
+      function backspaceSimpleNumber() {
+        if (simpleCurrent === "Error" || simpleWaitingForNumber || simpleExactValue !== null) return;
+        const shorter = simpleCurrent.slice(0, -1);
+        simpleCurrent = shorter === "-" || shorter === "" ? "0" : shorter;
+        updateSimpleDisplay();
+      }
+
+      function toggleSimpleSign() {
+        if (simpleCurrent === "Error") return;
+        if (simpleWaitingForNumber) {
+          simpleCurrent = "-0";
+          simpleExactValue = null;
+          simpleOperandLabel = "";
+          simpleWaitingForNumber = false;
+        } else if (simpleExactValue !== null) {
+          const label = simpleOperandLabel;
+          setSimpleValue(multiplyRational(simpleExactValue, -1),
+            label ? (label.startsWith("-") ? label.slice(1) : "-" + label) : "");
+          if (!simplePendingOperator) simpleLastExpression = "";
+        } else {
+          simpleCurrent = simpleCurrent.startsWith("-") ? simpleCurrent.slice(1) : "-" + simpleCurrent;
+        }
+        updateSimpleDisplay();
+      }
+
+      function percentSimpleNumber() {
+        if (simpleCurrent === "Error" || simpleWaitingForNumber || simpleOperandLabel) return;
+        try {
+          const label = simpleOperandText() + "%";
+          let value = divideRational(simpleValue(), 100);
+          if (simplePendingOperator === "+" || simplePendingOperator === "−") {
+            value = multiplyRationalValues(simpleStoredValue, value);
+          }
+          setSimpleValue(value, simplePendingOperator ? label : "");
+          simpleJustCalculated = !simplePendingOperator;
+          if (!simplePendingOperator) simpleLastExpression = label + " =";
+          updateSimpleDisplay();
+        } catch (error) {
+          showSimpleError(error.message);
+        }
+      }
+
+      const converterUnitFactors = {
+        mm: { numerator: 1n, denominator: 1000n },
+        cm: { numerator: 1n, denominator: 100n },
+        m: { numerator: 1n, denominator: 1n },
+        km: { numerator: 1000n, denominator: 1n },
+        in: { numerator: 127n, denominator: 5000n },
+        ft: { numerator: 381n, denominator: 1250n },
+        yd: { numerator: 1143n, denominator: 1250n },
+        mi: { numerator: 201168n, denominator: 125n }
+      };
+
+      const converterUnitNames = {
+        mm: ["millimeter", "millimeters"],
+        cm: ["centimeter", "centimeters"],
+        m: ["meter", "meters"],
+        km: ["kilometer", "kilometers"],
+        in: ["inch", "inches"],
+        ft: ["foot", "feet"],
+        yd: ["yard", "yards"],
+        mi: ["mile", "miles"]
+      };
+
+      const converterSuffixPatterns = [
+        { unit: "mm", pattern: /\s*(?:millimeters?|millimetres?|mm)$/i },
+        { unit: "cm", pattern: /\s*(?:centimeters?|centimetres?|cm)$/i },
+        { unit: "km", pattern: /\s*(?:kilometers?|kilometres?|km)$/i },
+        { unit: "m", pattern: /\s*(?:meters?|metres?|m)$/i },
+        { unit: "in", pattern: /\s*(?:inch(?:es)?|in|")$/i },
+        { unit: "ft", pattern: /\s*(?:feet|foot|ft|')$/i },
+        { unit: "yd", pattern: /\s*(?:yards?|yd)$/i },
+        { unit: "mi", pattern: /\s*(?:miles?|mi)$/i }
+      ];
+
+      let converterSwapInput = null;
+
+      function updateConverterUnitNames() {
+        const shortName = (unit) => {
+          const name = converterUnitNames[unit][1];
+          return name[0].toUpperCase() + name.slice(1);
+        };
+        $("converter-from-name").textContent = shortName(converterFromInput.value);
+        $("converter-to-name").textContent = shortName(converterToInput.value);
+      }
+
+      function converterUnitName(unit, value) {
+        const absoluteNumerator = value.numerator < 0n ? -value.numerator : value.numerator;
+        return converterUnitNames[unit][absoluteNumerator === value.denominator ? 0 : 1];
+      }
+
+      function parseConverterNumber(rawText) {
+        const text = rawText.trim();
+        const ungrouped = text.replace(/[\d,]+/g, (part, offset) => {
+          if (!part.includes(",")) return part;
+          if (text[offset - 1] === "." || !/^\d{1,3}(?:,\d{3})+$/.test(part)) {
+            throw new Error("Use a period for decimals (1.5) and commas only for thousands (1,000).");
+          }
+          return part.replace(/,/g, "");
+        });
+        return parseRationalMeasurement(ungrouped.replace(/^([-−–—]?)\.(?=\d)/, (_, sign) => sign + "0."));
+      }
+
+      function parseConverterInput(rawValue, selectedUnit) {
+        const original = String(rawValue ?? "").trim();
+        if (!original) throw new Error("Enter a measurement to convert.");
+        const text = original
+          .replace(/[′’]/g, "'")
+          .replace(/[″“”]/g, '"');
+
+        const feetMatch = text.match(/^(.+?)\s*(?:feet|foot|ft|')\s*(.*)$/i);
+        if (feetMatch) {
+          if (selectedUnit !== "ft") {
+            throw new Error(`The entry uses feet, but From is set to ${converterUnitNames[selectedUnit][1]}.`);
+          }
+          const feet = parseConverterNumber(feetMatch[1]);
+          let inchesText = feetMatch[2].trim();
+          if (inchesText) {
+            const inchSuffix = inchesText.match(/\s*(?:inch(?:es)?|in|")$/i);
+            if (inchSuffix) inchesText = inchesText.slice(0, inchSuffix.index).trim();
+          }
+          const inches = inchesText
+            ? parseConverterNumber(inchesText)
+            : { numerator: 0n, denominator: 1n };
+          if (feet.numerator < 0n || inches.numerator < 0n) {
+            throw new Error("Enter a zero or positive length.");
+          }
+          const combinedValue = addRationals(feet, divideRational(inches, 12));
+          return {
+            value: combinedValue,
+            displayText: original
+          };
+        }
+
+        let detectedUnit = null;
+        let numberText = text;
+        for (const item of converterSuffixPatterns) {
+          const match = numberText.match(item.pattern);
+          if (match) {
+            detectedUnit = item.unit;
+            numberText = numberText.slice(0, match.index).trim();
+            break;
+          }
+        }
+
+        if (detectedUnit && detectedUnit !== selectedUnit) {
+          throw new Error(`The entry says ${converterUnitNames[detectedUnit][1]}, but From is set to ${converterUnitNames[selectedUnit][1]}.`);
+        }
+
+        const value = parseConverterNumber(numberText);
+        if (value.numerator < 0n) throw new Error("Enter a zero or positive length.");
+        return {
+          value,
+          displayText: detectedUnit
+            ? original
+            : `${original} ${converterUnitName(selectedUnit, value)}`
+        };
+      }
+
+      function readConverterInput() {
+        const text = converterInput.value;
+        const unit = converterFromInput.value;
+        // Keep using the unrounded value only while its swapped input is unchanged.
+        if (converterSwapInput?.text === text && converterSwapInput.unit === unit) {
+          const value = converterSwapInput.value;
+          return { value, displayText: `${text} ${converterUnitName(unit, value)}` };
+        }
+        return parseConverterInput(text, unit);
+      }
+
+      function convertRationalUnit(value, fromUnit, toUnit) {
+        const meters = multiplyRationalValues(value, converterUnitFactors[fromUnit]);
+        return divideRationalValues(meters, converterUnitFactors[toUnit]);
+      }
+
+      function formatConverterDecimal(value) {
+        const { numerator, denominator } = value;
+        if (numerator === 0n) return "0";
+        let places = numerator >= denominator ? 6 : numerator * 1000n >= denominator ? 8 : 10;
+        let rounded = roundRationalToDenominator(value, 10n ** BigInt(places)).units;
+        if (rounded === 0n) {
+          // Add enough places to show very small nonzero values with useful precision.
+          places = Math.max(places, String(denominator).length - String(numerator).length + 5);
+          rounded = roundRationalToDenominator(value, 10n ** BigInt(places)).units;
+        }
+        return formatDraftingDecimal(rounded, places).replace(/0+$/, "").replace(/\.$/, "");
+      }
+
+      function showConverterError(message) {
+        converterErrorBox.textContent = message;
+        converterErrorBox.style.display = "block";
+        converterResultBox.style.display = "none";
+      }
+
+      function calculateConverter() {
+        try {
+          const fromUnit = converterFromInput.value;
+          const toUnit = converterToInput.value;
+          const parsed = readConverterInput();
+          const exactTarget = convertRationalUnit(parsed.value, fromUnit, toUnit);
+          const exactInches = convertRationalUnit(parsed.value, fromUnit, "in");
+          const precisionValue = converterPrecisionInput.value;
+          const rulerResult = resolveMeasurementRounding(exactInches, precisionValue);
+          const imperialTarget = ["in", "ft", "yd", "mi"].includes(toUnit);
+          const slashTarget = ["in", "ft"].includes(toUnit);
+          const targetDecimal = formatConverterDecimal(exactTarget);
+          const targetName = converterUnitName(toUnit, exactTarget);
+
+          if (slashTarget) {
+            showSignedMeasurement(
+              "converter-answer",
+              rulerResult.units,
+              rulerResult.denominator,
+              rulerResult.keepDenominator
+            );
+            $("converter-secondary").textContent = "";
+          } else {
+            $("converter-answer").textContent = `${targetDecimal} ${targetName}`;
+            $("converter-secondary").textContent = imperialTarget
+              ? `Ruler measurement: ${formatRationalMeasurementText(rulerResult.units, rulerResult.denominator, rulerResult.keepDenominator)}`
+              : "";
+          }
+
+          const precisionLabels = {
+            "exact:64": "Exact (shown to ¹⁄₆₄ inch)",
+            "precise:32": "Precise (shown to ¹⁄₃₂ inch)",
+            normal: "Normal (nearest ¹⁄₁₆ inch)",
+            "nearest:16": "Nearest ¹⁄₁₆ inch",
+            "nearest:8": "Nearest ⅛ inch",
+            "nearest:4": "Nearest ¼ inch",
+            "nearest:2": "Nearest ½ inch",
+            "nearest:1": "Nearest inch"
+          };
+
+          $("converter-original").textContent = parsed.displayText;
+          $("converter-decimal").textContent = `${targetDecimal} ${targetName}`;
+          $("converter-precision-used").textContent = imperialTarget
+            ? precisionLabels[precisionValue]
+            : "Not used for metric output";
+
+          converterErrorBox.style.display = "none";
+          converterResultBox.style.display = "block";
+        } catch (error) {
+          showConverterError(error.message || "Please check the measurement and units and try again.");
+        }
+      }
+
+      function updateScaleOptionName(select) {
+        const selectedLabel = select.selectedOptions[0]?.textContent.trim() ?? "";
+        $(select.id + "-name").textContent = selectedLabel.replace(/\s+—\s+COMMON$/, "");
+      }
+
+      [scaleInput, roundingInput, reverseScaleInput, reverseRoundingInput].forEach((select) => {
+        const updateName = () => updateScaleOptionName(select);
+        select.addEventListener("input", updateName);
+        select.addEventListener("change", updateName);
+        updateName();
+      });
+
+      $("calculate").addEventListener("click", calculate);
+      $("clear").addEventListener("click", () => {
+        feetInput.value = "";
+        inchesInput.value = "";
+        errorBox.style.display = "none";
+        resultBox.style.display = "none";
+      });
+
+      $("reset").addEventListener("click", () => {
+        feetInput.value = "";
+        inchesInput.value = "";
+        scaleInput.value = "48";
+        roundingInput.value = "up:16";
+        readoutInput.value = "normal";
+        updateScaleOptionName(scaleInput);
+        updateScaleOptionName(roundingInput);
+        errorBox.style.display = "none";
+        resultBox.style.display = "none";
+      });
+
+      [feetInput, inchesInput].forEach((input) => {
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") calculate();
+        });
+      });
+
+      $("reverse-calculate").addEventListener("click", calculateReverse);
+      $("reverse-clear").addEventListener("click", () => {
+        reverseInchesInput.value = "";
+        reverseErrorBox.style.display = "none";
+        reverseResultBox.style.display = "none";
+      });
+
+      $("reverse-reset").addEventListener("click", () => {
+        reverseInchesInput.value = "";
+        reverseScaleInput.value = "48";
+        reverseRoundingInput.value = "nearest:16";
+        reverseReadoutInput.value = "normal";
+        updateScaleOptionName(reverseScaleInput);
+        updateScaleOptionName(reverseRoundingInput);
+        reverseErrorBox.style.display = "none";
+        reverseResultBox.style.display = "none";
+      });
+
+      reverseInchesInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") calculateReverse();
+      });
+
+      $("midpoint-calculate").addEventListener("click", calculateMidpoint);
+      $("midpoint-clear").addEventListener("click", () => {
+        midpointFeetInput.value = "";
+        midpointInchesInput.value = "";
+        midpointErrorBox.style.display = "none";
+        midpointResultBox.style.display = "none";
+      });
+
+      $("midpoint-reset").addEventListener("click", () => {
+        midpointFeetInput.value = "";
+        midpointInchesInput.value = "";
+        midpointRoundingInput.value = "normal";
+        midpointErrorBox.style.display = "none";
+        midpointResultBox.style.display = "none";
+      });
+
+      [midpointFeetInput, midpointInchesInput].forEach((input) => {
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") calculateMidpoint();
+        });
+      });
+
+      measurementOperationInput.addEventListener("change", updateMeasurementOperationFields);
+      $("measurement-calculate").addEventListener("click", calculateMeasurement);
+      $("measurement-clear").addEventListener("click", () => {
+        measurementAFeetInput.value = "";
+        measurementAInchesInput.value = "";
+        measurementBFeetInput.value = "";
+        measurementBInchesInput.value = "";
+        measurementScalarInput.value = "";
+        measurementErrorBox.style.display = "none";
+        measurementResultBox.style.display = "none";
+      });
+
+      $("measurement-reset").addEventListener("click", () => {
+        measurementAFeetInput.value = "";
+        measurementAInchesInput.value = "";
+        measurementBFeetInput.value = "";
+        measurementBInchesInput.value = "";
+        measurementScalarInput.value = "";
+        measurementOperationInput.value = "add";
+        measurementRoundingInput.value = "normal";
+        measurementErrorBox.style.display = "none";
+        measurementResultBox.style.display = "none";
+        updateMeasurementOperationFields();
+      });
+
+      [
+        measurementAFeetInput,
+        measurementAInchesInput,
+        measurementBFeetInput,
+        measurementBInchesInput,
+        measurementScalarInput
+      ].forEach((input) => {
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") calculateMeasurement();
+        });
+      });
+
+      document.querySelectorAll("#simple-keypad button").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (button.dataset.simpleDigit !== undefined) {
+            inputSimpleDigit(button.dataset.simpleDigit);
+          } else if (button.dataset.simpleOperator) {
+            chooseSimpleOperator(button.dataset.simpleOperator);
+          } else if (button.dataset.simpleAction === "decimal") {
+            inputSimpleDecimal();
+          } else if (button.dataset.simpleAction === "equals") {
+            completeSimpleCalculation();
+          } else if (button.dataset.simpleAction === "backspace") {
+            backspaceSimpleNumber();
+          } else if (button.dataset.simpleAction === "sign") {
+            toggleSimpleSign();
+          } else if (button.dataset.simpleAction === "percent") {
+            percentSimpleNumber();
+          }
+        });
+      });
+
+      $("simple-clear").addEventListener("click", clearSimpleCurrent);
+      $("simple-reset").addEventListener("click", resetSimpleCalculator);
+
+      $("converter-convert").addEventListener("click", calculateConverter);
+      $("converter-clear").addEventListener("click", () => {
+        converterInput.value = "";
+        converterSwapInput = null;
+        converterErrorBox.style.display = "none";
+        converterResultBox.style.display = "none";
+      });
+
+      $("converter-reset").addEventListener("click", () => {
+        converterInput.value = "";
+        converterFromInput.value = "cm";
+        converterToInput.value = "in";
+        converterPrecisionInput.value = "normal";
+        converterSwapInput = null;
+        updateConverterUnitNames();
+        converterErrorBox.style.display = "none";
+        converterResultBox.style.display = "none";
+      });
+
+      $("converter-swap").addEventListener("click", () => {
+        const oldFrom = converterFromInput.value;
+        const oldTo = converterToInput.value;
+        try {
+          const value = converterInput.value.trim()
+            ? convertRationalUnit(readConverterInput().value, oldFrom, oldTo)
+            : null;
+          const text = value ? formatConverterDecimal(value) : "";
+          converterFromInput.value = oldTo;
+          converterToInput.value = oldFrom;
+          converterInput.value = text;
+          converterSwapInput = value ? { value, text, unit: oldTo } : null;
+          updateConverterUnitNames();
+          converterErrorBox.style.display = "none";
+          converterResultBox.style.display = "none";
+        } catch (error) {
+          showConverterError(error.message || "Please check the measurement and units and try again.");
+        }
+      });
+
+      converterInput.addEventListener("input", () => { converterSwapInput = null; });
+      converterFromInput.addEventListener("change", () => {
+        converterSwapInput = null;
+        updateConverterUnitNames();
+      });
+      converterToInput.addEventListener("change", updateConverterUnitNames);
+
+      converterInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") calculateConverter();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        const target = event.target;
+        const tagName = target?.tagName;
+        if (["INPUT", "SELECT", "TEXTAREA"].includes(tagName) || target?.isContentEditable) return;
+        if (event.key === "Enter" && (["BUTTON", "A", "SUMMARY"].includes(tagName)
+          || target?.closest?.("button, a[href], summary, [role='button']"))) return;
+        if (/^\d$/.test(event.key)) inputSimpleDigit(event.key);
+        else if (event.key === ".") inputSimpleDecimal();
+        else if (event.key === "+") chooseSimpleOperator("+");
+        else if (event.key === "-") chooseSimpleOperator("−");
+        else if (event.key === "*") chooseSimpleOperator("×");
+        else if (event.key === "/") chooseSimpleOperator("÷");
+        else if (event.key === "%") percentSimpleNumber();
+        else if (event.key === "Enter" || event.key === "=") completeSimpleCalculation();
+        else if (event.key === "Backspace") backspaceSimpleNumber();
+        else if (event.key === "Escape") clearSimpleCurrent();
+        else return;
+        event.preventDefault();
+      });
+
+      updateConverterUnitNames();
+      updateMeasurementOperationFields();
+      updateSimpleDisplay();
+      renderSimpleHistory();
+    })();
+  </script>
+</body>
+</html>
